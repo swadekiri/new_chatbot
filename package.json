@@ -1,7 +1,50 @@
 {
+  "name": "byuh-receiving-bot",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "ingest": "tsx src/scripts/ingest.ts"
+  },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.89.0",
+    "@ai-sdk/anthropic": "^3.0.71",
+    "@ai-sdk/gateway": "^3.0.99",
+    "@ai-sdk/openai": "^3.0.53",
+    "@ai-sdk/react": "^3.0.164",
+    "@tailwindcss/typography": "^0.5.19",
+    "ai": "^6.0.162",
+    "axios": "^1.15.0",
+    "cheerio": "^1.2.0",
     "dotenv": "^17.4.2",
-    "resend": "^6.12.2"
+    "drizzle-orm": "^0.45.2",
+    "lucide-react": "^1.8.0",
+    "next": "16.2.4",
+    "p-limit": "^7.3.0",
+    "pg": "^8.20.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "resend": "^6.12.0",
+    "svix": "^1.91.1",
+    "twilio": "^6.0.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/pg": "^8.20.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.10",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.4",
+    "tailwindcss": "^4",
+    "tsx": "^4.21.0",
+    "typescript": "^5"
   }
 }

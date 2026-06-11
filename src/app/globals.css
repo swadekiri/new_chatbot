@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --color-crimson: #BA0C2F;
+  --color-burgundy: #9E1B34;
+  --color-gold: #946F0A;
+  --color-navy: #002E5D;
+  --font-sans: var(--font-montserrat), system-ui, sans-serif;
+}
+
+html, body { height: 100%; }
+body { font-family: var(--font-montserrat), system-ui, sans-serif; }
