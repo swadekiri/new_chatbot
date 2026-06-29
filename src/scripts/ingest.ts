@@ -1,7 +1,7 @@
 import { config } from 'dotenv';
 config({ path: '.env' });
 
-import { openai } from '@ai-sdk/openai';
+import { embeddingModel, EMBED_PROVIDER_OPTIONS } from '../lib/ai';
 import { embed } from 'ai';
 import pLimit from 'p-limit';
 import { Pool } from 'pg';
@@ -28,8 +28,9 @@ async function ingest() {
       chunks.map((chunk, index) =>
         limit(async () => {
           const { embedding } = await embed({
-            model: openai.embedding('text-embedding-3-small'),
+            model: embeddingModel(),
             value: chunk,
+            providerOptions: EMBED_PROVIDER_OPTIONS,
           });
 
           const vectorStr = '[' + embedding.join(',') + ']';

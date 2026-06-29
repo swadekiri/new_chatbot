@@ -56,6 +56,9 @@ function extractLinks($: cheerio.CheerioAPI, currentUrl: string): string[] {
 }
 
 function extractContent($: cheerio.CheerioAPI): string {
+  const pageHeading = $('.Page-pageHeading, h1').first().text();
+  const pageSubheading = $('.Page-pageSubHeading').first().text();
+
   // Remove scripts, styles, and invisible elements
   $('script, style, iframe, noscript').remove();
 
@@ -74,7 +77,11 @@ function extractContent($: cheerio.CheerioAPI): string {
         ? $('#content, #main-content, .content, .page-content, .entry-content, .region-content, [class*="page-body"]').first()
         : $('body');
 
-  return target.text().replace(/\s+/g, ' ').trim();
+  return [pageHeading, pageSubheading, target.text()]
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 async function delay(ms: number) {
@@ -100,7 +107,7 @@ export async function scrapeWebsite(): Promise<ScrapedPage[]> {
         headers: { 'User-Agent': 'BYUH-Receiving-Bot/1.0 (educational crawler)' },
       });
 
-      const contentType = response.headers['content-type'] || '';
+      const contentType = String(response.headers['content-type'] ?? '');
       if (!contentType.includes('text/html')) continue;
 
       const $ = cheerio.load(response.data);

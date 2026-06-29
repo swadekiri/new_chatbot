@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openai } from '@ai-sdk/openai';
+import { embeddingModel, EMBED_PROVIDER_OPTIONS } from '@/lib/ai';
 import { embed } from 'ai';
 import { Resend } from 'resend';
 import { config } from 'dotenv';
@@ -125,8 +125,9 @@ export async function POST(req: NextRequest) {
   // Generate embedding and save to byuh_chunks
   console.log('[webhook] Generating embedding...');
   const { embedding } = await embed({
-    model: openai.embedding('text-embedding-3-small'),
+    model: embeddingModel(),
     value: embedText,
+    providerOptions: EMBED_PROVIDER_OPTIONS,
   });
 
   console.log('[webhook] Inserting into DB...');

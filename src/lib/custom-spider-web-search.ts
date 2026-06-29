@@ -137,6 +137,9 @@ function queryTerms(query: string): string[] {
 }
 
 function extractContent($: cheerio.CheerioAPI): string {
+  const pageHeading = $('.Page-pageHeading, h1').first().text();
+  const pageSubheading = $('.Page-pageSubHeading').first().text();
+
   $('script, style, iframe, noscript, svg').remove();
   $('[role="navigation"], [role="banner"], [role="contentinfo"]').remove();
   $('nav, .nav, .navigation, .menu, .site-header, .site-footer').remove();
@@ -150,7 +153,11 @@ function extractContent($: cheerio.CheerioAPI): string {
         ? $('#content, #main-content, .content, .page-content, .entry-content, [class*="page-body"]').first()
         : $('body');
 
-  return target.text().replace(/\s+/g, ' ').trim();
+  return [pageHeading, pageSubheading, target.text()]
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function seedUrlsForQuery(query: string, subdomain?: string): string[] {
@@ -171,7 +178,13 @@ function seedUrlsForQuery(query: string, subdomain?: string): string[] {
   }
 
   if (/\b(hours|calendar|event|schedule|closed|holiday)\b/.test(normalizedQuery)) {
-    return [...targetedSeed, 'https://calendar.byuh.edu/', 'https://news.byuh.edu/', 'https://www.byuh.edu/'];
+    return [
+      ...targetedSeed,
+      'https://facilitiesmanagement.byuh.edu/campus-receiving-distribution',
+      'https://calendar.byuh.edu/',
+      'https://news.byuh.edu/',
+      'https://www.byuh.edu/',
+    ];
   }
 
   return [...targetedSeed, ...DEFAULT_SEED_URLS];

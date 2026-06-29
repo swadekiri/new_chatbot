@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BYUH Chatbot Test Page</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #002E5D 0%, #001a36 100%);
+      color: #fff;
+    }
+
+    /* ---- Sample host page content ---- */
+    .container { max-width: 960px; margin: 0 auto; padding: 80px 24px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 12px;
+      margin-bottom: 40px;
+    }
+    .badge .logo {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: #BA0C2F; display: flex; align-items: center;
+      justify-content: center; font-weight: 700; font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.3);
+    }
+    .badge span {
+      font-size: 13px; font-weight: 600; letter-spacing: .15em;
+      text-transform: uppercase; color: rgba(255,255,255,.6);
+    }
+
+    h1 { font-size: 44px; line-height: 1.1; margin-bottom: 16px; }
+    .lead { font-size: 18px; color: rgba(255,255,255,.7); max-width: 640px; }
+
+    .cards {
+      margin-top: 48px; display: grid; gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+    .card {
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.05);
+      border-radius: 16px; padding: 24px; backdrop-filter: blur(8px);
+    }
+    .card h3 { font-size: 16px; margin-bottom: 8px; }
+    .card p { font-size: 14px; color: rgba(255,255,255,.6); }
+
+    .tip { margin-top: 64px; font-size: 14px; color: rgba(255,255,255,.4); }
+
+    /* ---- Chat popup panel ---- */
+    .chat-panel {
+      position: fixed; bottom: 96px; right: 20px; z-index: 50;
+      width: min(400px, calc(100vw - 40px));
+      height: min(620px, calc(100vh - 128px));
+      display: flex; flex-direction: column; overflow: hidden;
+      background: #fff; border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.4);
+      transform: translateY(16px); opacity: 0;
+      pointer-events: none;
+      transition: transform .3s ease, opacity .3s ease;
+    }
+    .chat-panel.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+
+    .chat-header {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #BA0C2F; color: #fff; padding: 12px 16px;
+    }
+    .chat-header .info { display: flex; align-items: center; gap: 10px; }
+    .chat-header .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: #fff; display: flex;
+      align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .chat-header .avatar img {
+      width: 100%; height: 100%; object-fit: contain;
+    }
+    .chat-header .title { font-size: 14px; font-weight: 600; }
+    .chat-header .subtitle { font-size: 11px; color: rgba(255,255,255,.7); }
+    .chat-header button {
+      background: none; border: none; color: #fff; cursor: pointer;
+      padding: 6px; border-radius: 50%; line-height: 0;
+      transition: background .2s;
+    }
+    .chat-header button:hover { background: rgba(255,255,255,.15); }
+
+    .chat-panel iframe { flex: 1; width: 100%; border: 0; }
+
+    /* ---- Floating balloon button ---- */
+    .balloon {
+      position: fixed; bottom: 20px; right: 20px; z-index: 50;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: #BA0C2F; color: #fff; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 32px rgba(0,0,0,.4);
+      outline: 4px solid rgba(255,255,255,.2);
+      transition: transform .2s, background .2s;
+    }
+    .balloon:hover { transform: scale(1.1); background: #9E1B34; }
+    .balloon:active { transform: scale(.95); }
+    .balloon svg { width: 26px; height: 26px; }
+    .balloon .icon-close { display: none; }
+    .balloon.open .icon-chat { display: none; }
+    .balloon.open .icon-close { display: block; }
+  </style>
+</head>
+<body>
+  <!-- Sample host page -->
+  <div class="container">
+    <div class="badge">
+      <div class="logo">BYUH</div>
+      <span>Test Page</span>
+    </div>
+
+    <h1>BYU–Hawaii Facilities, Receiving &amp; Distribution</h1>
+    <p class="lead">
+      This is a sample host page used to test the Receiving &amp; Distribution
+      chatbot as a floating widget. Click the balloon button in the bottom-right
+      corner to open the assistant in a Messenger-style conversation window.
+    </p>
+
+    <div class="cards">
+      <div class="card">
+        <h3>Packages &amp; Mail</h3>
+        <p>Ask the assistant for details and current procedures.</p>
+      </div>
+      <div class="card">
+        <h3>Surplus Property</h3>
+        <p>Ask the assistant for details and current procedures.</p>
+      </div>
+      <div class="card">
+        <h3>Office Supplies</h3>
+        <p>Ask the assistant for details and current procedures.</p>
+      </div>
+    </div>
+
+    <p class="tip">Tip: The balloon button is fixed to the bottom-right of the screen.</p>
+  </div>
+
+  <!-- Chat popup panel -->
+  <div class="chat-panel" id="chatPanel" aria-hidden="true">
+    <div class="chat-header">
+      <div class="info">
+        <div class="avatar"><img src="/byuh_logo.svg" alt="BYUH logo" /></div>
+        <div>
+          <div class="title">Receiving &amp; Distribution</div>
+          <div class="subtitle">BYU–Hawaii Assistant</div>
+        </div>
+      </div>
+      <button id="closeBtn" aria-label="Close chat">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <!-- The actual chatbot, embedded unchanged -->
+    <iframe id="chatFrame" title="Receiving & Distribution Assistant" data-src="/"></iframe>
+  </div>
+
+  <!-- Floating balloon button -->
+  <button class="balloon" id="balloon" aria-label="Open chat" aria-expanded="false">
+    <svg class="icon-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+    <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+  </button>
+
+  <script>
+    var balloon = document.getElementById('balloon');
+    var panel = document.getElementById('chatPanel');
+    var closeBtn = document.getElementById('closeBtn');
+    var frame = document.getElementById('chatFrame');
+    var loaded = false;
+
+    function openChat() {
+      // Lazy-load the chatbot iframe on first open
+      if (!loaded) { frame.src = frame.getAttribute('data-src'); loaded = true; }
+      panel.classList.add('open');
+      panel.setAttribute('aria-hidden', 'false');
+      balloon.classList.add('open');
+      balloon.setAttribute('aria-expanded', 'true');
+      balloon.setAttribute('aria-label', 'Close chat');
+    }
+
+    function closeChat() {
+      panel.classList.remove('open');
+      panel.setAttribute('aria-hidden', 'true');
+      balloon.classList.remove('open');
+      balloon.setAttribute('aria-expanded', 'false');
+      balloon.setAttribute('aria-label', 'Open chat');
+    }
+
+    balloon.addEventListener('click', function () {
+      panel.classList.contains('open') ? closeChat() : openChat();
+    });
+    closeBtn.addEventListener('click', closeChat);
+  </script>
+</body>
+</html>

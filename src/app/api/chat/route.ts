@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { openai } from '@ai-sdk/openai';
+import { chatModel, embeddingModel, EMBED_PROVIDER_OPTIONS } from '@/lib/ai';
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -28,7 +28,7 @@ config({ path: '.env' });
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL! });
 const LOW_CONFIDENCE_DISTANCE = Number(process.env.RAG_LOW_CONFIDENCE_DISTANCE ?? '0.75');
-const CHAT_MODEL = process.env.BYUH_CHAT_MODEL ?? 'gpt-4o-mini';
+
 const OFFICIAL_BYUH_SEARCH_BOUNDARY =
   'byuh.edu and valid *.byuh.edu hostnames, enforced with a strict hostname boundary';
 const INAPPROPRIATE_LANGUAGE_WARNING =
@@ -109,6 +109,10 @@ function normalizeTargetLanguage(value: unknown): string {
   if (!normalized || /^en(?:glish)?$/i.test(normalized)) return '';
 
   return normalized.slice(0, 40);
+}
+
+function isReceivingHoursQuestion(text: string): boolean {
+  return /\b(?:operating\s+hours|hours|open|opening|close|closing|when\s+are\s+you|what\s+time)\b/i.test(text);
 }
 
 export async function POST(req: NextRequest) {
@@ -218,11 +222,13 @@ export async function POST(req: NextRequest) {
     return fixedAssistantResponse(INAPPROPRIATE_LANGUAGE_WARNING);
   }
 
-  // Embed the user query for vector similarity search (fall back to domain default for image-only messages)
+  // Embed the user query with Gemini (gemini-embedding-001, truncated to 1536
+  // dims to match the byuh_chunks vector column) for similarity search.
   const embedQuery = userText || 'package delivery shipping label damage visual issue';
   const { embedding } = await embed({
-    model: openai.embedding('text-embedding-3-small'),
+    model: embeddingModel(),
     value: embedQuery,
+    providerOptions: EMBED_PROVIDER_OPTIONS,
   });
   const vectorStr = '[' + embedding.join(',') + ']';
 
@@ -238,9 +244,21 @@ export async function POST(req: NextRequest) {
   const bestDistance = rows[0]?.distance;
   const isLowConfidence = bestDistance === undefined || Number(bestDistance) > LOW_CONFIDENCE_DISTANCE;
 
-  const context = rows
+  const forcedOfficialResults = isReceivingHoursQuestion(userText)
+    ? await customSpiderWebSearch('receiving distribution hours', { subdomain: '' })
+    : undefined;
+
+  const ragContext = rows
     .map((r) => `Source: ${r.url}\nTitle: ${r.title}\n\n${r.content}`)
     .join('\n\n---\n\n');
+
+  const forcedOfficialContext = forcedOfficialResults?.results.length
+    ? forcedOfficialResults.results
+        .map((r) => `Source: ${r.url}\nTitle: ${r.title}\n\n${r.snippet}`)
+        .join('\n\n---\n\n')
+    : '';
+
+  const context = [forcedOfficialContext, ragContext].filter(Boolean).join('\n\n---\n\n');
 
   // System prompt adapted for Campus Receiving & Distribution
   const systemPrompt = `You are the BYU-Hawaii Facilities, Receiving, and Distribution co-pilot.
@@ -253,6 +271,7 @@ Rules:
 ${languageRenderingRule}
 - Base your answer strictly on the provided context, customSpiderWebSearch results, or checkQtrackPackage results. Do not use outside knowledge.
 - When campus operational data, department office hours, locations, or specific campus services are requested, you must call customSpiderWebSearch before answering that you cannot find the information or before escalating.
+- Treat generic questions such as "your hours", "operating hours", "when are you open", or "what time do you close" as Campus Receiving & Distribution hours. For these, call customSpiderWebSearch with query "receiving distribution hours" and subdomain "" before escalating.
 - Dynamically extract the target department as a clean lowercase subdomain token. Examples: financial aid -> query "hours", subdomain "financialaid"; health clinic -> query "location", subdomain "health"; bookstore -> query "hours", subdomain "bookstore".
 - For customSpiderWebSearch subdomain values, send only the subdomain token, never a full hostname. If the department is unclear, send "".
 - Never read or present search data from outside these official BYUH domains: ${OFFICIAL_BYUH_SEARCH_BOUNDARY}. Reject masked domains such as byuh.edu.evil.com, evilbyuh.edu, URLs with userinfo, and redirects outside the BYUH boundary. If customSpiderWebSearch returns no valid official results, use escalateToStaff.
@@ -274,9 +293,9 @@ ${context}`;
   // Convert UIMessages → ModelMessages for the LLM
   const modelMessages = await convertToModelMessages(messages);
 
-  // Stream the LLM response
+  // Stream the LLM response via OpenRouter
   const result = streamText({
-    model: openai(CHAT_MODEL),
+    model: chatModel(),
     system: systemPrompt,
     messages: modelMessages,
     maxOutputTokens: 700,

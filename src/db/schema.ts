@@ -4,7 +4,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { pgTable } from 'drizzle-orm/pg-core';
 
-// Custom pgvector type (1536 dims = OpenAI text-embedding-3-small)
+// Custom pgvector type (1536 dims = Gemini gemini-embedding-001 truncated to 1536)
 const vector = customType<{ data: number[]; driverData: string }>({
   dataType() { return 'vector(1536)'; },
   fromDriver(value: string): number[] {
