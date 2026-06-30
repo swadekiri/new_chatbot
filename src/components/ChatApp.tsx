@@ -2,7 +2,7 @@
 
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, convertFileListToFileUIParts, FileUIPart } from 'ai';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { MessageSquare, Plus, Trash2, Menu, X, Send, Paperclip, LogOut } from 'lucide-react';
@@ -234,11 +234,7 @@ export default function ChatApp({
   admin?: boolean;
   adminEmail?: string | null;
 }) {
-  const hasMounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
-  );
+  const [hasMounted, setHasMounted] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -252,6 +248,10 @@ export default function ChatApp({
   const activeConvIdRef = useRef<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
 
   // Keep ref in sync so the transport body function always has the latest value
   useEffect(() => { activeConvIdRef.current = activeConvId; }, [activeConvId]);
