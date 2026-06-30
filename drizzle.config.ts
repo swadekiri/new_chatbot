@@ -8,5 +8,5 @@ export default {
   dbCredentials: {
     url: process.env.DATABASE_URL!
   },
-  tablesFilter: ['byuh_*'],
+  tablesFilter: ['byuh_*', 'admin_users'],
 } satisfies Config;

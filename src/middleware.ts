@@ -1,4 +1,5 @@
 import { auth } from '@/auth';
+import { hasAdminAuthProvider } from '@/lib/admin-env';
 import { NextResponse } from 'next/server';
 
 // Gate the admin chatbot behind Okta. Unauthenticated users are sent to the
@@ -9,28 +10,24 @@ export default auth((req) => {
   // The denied page lives under /admin_chatbot but must stay reachable, else
   // non-admins would redirect-loop on it.
   if (nextUrl.pathname === '/admin_chatbot/denied') return NextResponse.next();
+  if (nextUrl.pathname === '/admin_chatbot/login') return NextResponse.next();
   const isAdminRoute = nextUrl.pathname.startsWith('/admin_chatbot');
   if (!isAdminRoute) return NextResponse.next();
-
-  // Dev bypass: when Okta isn't configured yet, leave the admin route open so
-  // it can be tested locally. Refuses to engage in production as a safety net.
-  const oktaConfigured = Boolean(process.env.OKTA_CLIENT_ID && process.env.OKTA_ISSUER);
-  if (!oktaConfigured && process.env.NODE_ENV !== 'production') {
-    return NextResponse.next();
-  }
 
   const user = req.auth?.user;
 
   if (!req.auth) {
+    if (!hasAdminAuthProvider()) return NextResponse.redirect(new URL('/admin_chatbot/denied', nextUrl.origin));
+
     const signInUrl = new URL('/api/auth/signin', nextUrl.origin);
     signInUrl.searchParams.set('callbackUrl', nextUrl.pathname);
     return NextResponse.redirect(signInUrl);
   }
 
-  if (!user?.isAdmin) {
-    return NextResponse.redirect(new URL('/admin_chatbot/denied', nextUrl.origin));
-  }
-
+  // Token-recognized admins pass immediately. Authenticated users who are not
+  // in the token are allowed through to the server route, where Neon-backed
+  // dashboard admins are checked before rendering.
+  if (!user?.isAdmin) return NextResponse.next();
   return NextResponse.next();
 });
 

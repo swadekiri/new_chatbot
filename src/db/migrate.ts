@@ -73,6 +73,34 @@ async function migrate() {
       ON chat_messages (conversation_id, created_at);
     `);
 
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS admin_users (
+        id SERIAL PRIMARY KEY,
+        identifier TEXT NOT NULL UNIQUE,
+        display_name TEXT NOT NULL DEFAULT '',
+        role TEXT NOT NULL DEFAULT 'admin',
+        created_by TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `);
+
+    const seedAdmins = (process.env.ADMIN_USERS ?? '')
+      .split(',')
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean);
+
+    for (const identifier of seedAdmins) {
+      await client.query(
+        `
+          INSERT INTO admin_users (identifier, display_name, role, created_by)
+          VALUES ($1, $2, 'owner', 'env:ADMIN_USERS')
+          ON CONFLICT (identifier) DO UPDATE
+          SET role = CASE WHEN admin_users.role = 'owner' THEN admin_users.role ELSE 'owner' END
+        `,
+        [identifier, identifier],
+      );
+    }
+
     console.log('All migrations complete!');
   } finally {
     client.release();

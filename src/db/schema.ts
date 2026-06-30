@@ -54,3 +54,14 @@ export const chatMessages = pgTable('chat_messages', {
   content: text('content').notNull(),
   createdAt: timestamp('created_at').defaultNow(),
 });
+
+// Admin access list. Seed admins come from ADMIN_USERS in .env; dashboard-added
+// admins are stored here in Neon so access survives deploys and restarts.
+export const adminUsers = pgTable('admin_users', {
+  id: serial('id').primaryKey(),
+  identifier: text('identifier').notNull().unique(),
+  displayName: text('display_name').notNull().default(''),
+  role: text('role').notNull().default('admin'),
+  createdBy: text('created_by'),
+  createdAt: timestamp('created_at').defaultNow(),
+});
